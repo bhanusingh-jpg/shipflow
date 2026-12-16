@@ -1,30 +1,32 @@
-# ShipFlow architecture notes
+# ShipFlow architecture (v1.1)
 
-## Why this project
+Patterns aligned with real logistics cores (rate engine + booking + partner adapters + webhooks), implemented as a portable portfolio app.
 
-Demonstrates the same patterns used in real logistics backends:
+## Modules
 
-1. **Combined portal** — one UI for book / label / track / cancel  
-2. **Partner adapter factory** — each courier implements the same interface  
-3. **Step orchestration** — multi-step booking with persisted step status (Temporal-style clarity without requiring a Temporal cluster for the demo)  
-4. **Clear partner errors** — failed steps expose `failureReason` to ops/UI  
+| Module | Role |
+|--------|------|
+| `auth` / `users` | JWT register/login |
+| `rates` | Zone quotes, volumetric weight, fuel/COD/GST, serviceability |
+| `partners` | Adapter factory (create / cancel / label) |
+| `orchestration` | Persisted multi-step booking workflow |
+| `bookings` | Create with quote snapshot, cancel, retry |
+| `tracking` | Public webhook + simulate progression |
+| `analytics` | Ops dashboard aggregates |
 
-## Partner contract
+## Quote formula (mock but realistic)
 
-Every partner implements:
+1. Zones from pincode prefix (N/W/S/E/C)  
+2. Volumetric kg = L×W×H / 5000  
+3. Chargeable = max(actual, volumetric, 1)  
+4. Basic = max(minFreight, chargeable × ₹/kg × lane multiplier)  
+5. + fuel % + COD fee + remote surcharge + 18% GST  
 
-- `createShipment`
-- `cancelShipment`
-- `getLabel`
+## Partner failure demos
 
-Factory returns the adapter by `partnerCode`. Adding a new courier = new adapter + register in factory.
-
-## Demo failure modes (for interviews)
-
-| Partner | Trigger | Error |
-|---------|---------|--------|
-| SwiftShip | weight > 50 kg | WEIGHT_LIMIT |
-| SwiftShip | COD > 25000 | COD_LIMIT |
-| MetroExpress | COD | COD_NOT_SUPPORTED |
-| MetroExpress | drop pin `000000` | PIN_NOT_SERVICEABLE |
-| LocalHaul | pickup.state ≠ drop.state | INTERSTATE_BLOCKED |
+| Trigger | Result |
+|---------|--------|
+| MetroExpress + COD | Not serviceable / create fail |
+| LocalHaul interstate | Blocked |
+| SwiftShip weight > 50 | Partner create error |
+| Drop pin `000000` | Serviceability fail |

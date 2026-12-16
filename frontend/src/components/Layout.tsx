@@ -13,7 +13,8 @@ export default function Layout() {
           <span className="tag">Logistics portal</span>
         </div>
         <nav>
-          <Link to="/">Bookings</Link>
+          <Link to="/">Dashboard</Link>
+          <Link to="/bookings">Bookings</Link>
           <Link to="/bookings/new" className="btn btn-sm">
             New booking
           </Link>

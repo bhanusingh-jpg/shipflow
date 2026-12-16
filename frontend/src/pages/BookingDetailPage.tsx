@@ -17,6 +17,16 @@ type Booking = {
   workflowSteps: { name: string; status: string; message?: string }[];
   trackingEvents: { code: string; message: string; at: string; location?: string }[];
   label?: Record<string, unknown>;
+  quote?: {
+    grandTotal: number;
+    basicFreight: number;
+    fuelSurcharge: number;
+    gst: number;
+    chargeableWeightKg: number;
+    etaDays: number;
+    fromZone: string;
+    toZone: string;
+  };
 };
 
 export default function BookingDetailPage() {
@@ -50,11 +60,37 @@ export default function BookingDetailPage() {
     }
   }
 
+  async function retry() {
+    if (!id) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api(`/bookings/${id}/retry`, { method: 'POST', token });
+      await load();
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function simulateTracking() {
+    if (!booking?.awbNumber) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api(`/tracking/simulate/${booking.awbNumber}`, { method: 'POST', token });
+      await load();
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (!booking) {
     return (
-      <div>
-        {error ? <div className="error">{error}</div> : <p className="muted">Loading…</p>}
-      </div>
+      <div>{error ? <div className="error">{error}</div> : <p className="muted">Loading…</p>}</div>
     );
   }
 
@@ -62,14 +98,26 @@ export default function BookingDetailPage() {
     <div>
       <div className="page-head">
         <div>
-          <Link to="/">← Back</Link>
+          <Link to="/bookings">← Back</Link>
           <h2>{booking.referenceId}</h2>
         </div>
-        {booking.status === 'CONFIRMED' && (
-          <button className="btn btn-danger" disabled={busy} onClick={cancel}>
-            Cancel with partner
-          </button>
-        )}
+        <div className="row-actions">
+          {booking.status === 'FAILED' && (
+            <button className="btn" disabled={busy} onClick={retry}>
+              Retry orchestration
+            </button>
+          )}
+          {booking.status === 'CONFIRMED' && (
+            <>
+              <button className="btn btn-sm" disabled={busy} onClick={simulateTracking}>
+                Simulate tracking webhook
+              </button>
+              <button className="btn btn-danger" disabled={busy} onClick={cancel}>
+                Cancel with partner
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
       {error && <div className="error">{error}</div>}
@@ -90,15 +138,33 @@ export default function BookingDetailPage() {
           <p>
             <b>Payment:</b> {booking.paymentMode} · <b>Weight:</b> {booking.weightKg} kg
           </p>
-          {booking.failureReason && (
-            <div className="error">Failure: {booking.failureReason}</div>
-          )}
+          {booking.failureReason && <div className="error">Failure: {booking.failureReason}</div>}
           <p>
             <b>Pickup:</b> {booking.pickup.city}, {booking.pickup.state} ({booking.pickup.pincode})
           </p>
           <p>
             <b>Drop:</b> {booking.drop.city}, {booking.drop.state} ({booking.drop.pincode})
           </p>
+        </div>
+
+        <div className="card">
+          <h3>Rate quote snapshot</h3>
+          {booking.quote ? (
+            <>
+              <p>
+                Lane {booking.quote.fromZone} → {booking.quote.toZone} · chargeable{' '}
+                {booking.quote.chargeableWeightKg} kg · ETA {booking.quote.etaDays}d
+              </p>
+              <p>Basic ₹{booking.quote.basicFreight}</p>
+              <p>Fuel ₹{booking.quote.fuelSurcharge}</p>
+              <p>GST ₹{booking.quote.gst}</p>
+              <p>
+                <b>Grand total ₹{booking.quote.grandTotal}</b>
+              </p>
+            </>
+          ) : (
+            <p className="muted">No quote stored</p>
+          )}
         </div>
 
         <div className="card">
@@ -115,7 +181,7 @@ export default function BookingDetailPage() {
         </div>
 
         <div className="card">
-          <h3>Tracking</h3>
+          <h3>Tracking (incl. partner webhooks)</h3>
           <ul className="timeline">
             {(booking.trackingEvents || []).map((e, i) => (
               <li key={i}>

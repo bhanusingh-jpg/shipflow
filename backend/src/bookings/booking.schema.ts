@@ -67,6 +67,15 @@ export class Booking {
   @Prop({ required: true })
   weightKg: number;
 
+  @Prop()
+  lengthCm?: number;
+
+  @Prop()
+  widthCm?: number;
+
+  @Prop()
+  heightCm?: number;
+
   @Prop({ required: true, default: 1 })
   pieces: number;
 
@@ -96,6 +105,21 @@ export class Booking {
 
   @Prop({ type: [Object], default: [] })
   trackingEvents: TrackingEvent[];
+
+  @Prop({ type: Object })
+  quote?: {
+    partnerCode: string;
+    chargeableWeightKg: number;
+    basicFreight: number;
+    fuelSurcharge: number;
+    codFee: number;
+    remoteAreaSurcharge: number;
+    gst: number;
+    grandTotal: number;
+    etaDays: number;
+    fromZone: string;
+    toZone: string;
+  };
 
   @Prop()
   failureReason?: string;

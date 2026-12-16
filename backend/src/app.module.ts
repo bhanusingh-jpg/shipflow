@@ -6,6 +6,9 @@ import { UsersModule } from './users/users.module';
 import { PartnersModule } from './partners/partners.module';
 import { BookingsModule } from './bookings/bookings.module';
 import { OrchestrationModule } from './orchestration/orchestration.module';
+import { RatesModule } from './rates/rates.module';
+import { TrackingModule } from './tracking/tracking.module';
+import { AnalyticsModule } from './analytics/analytics.module';
 import { HealthController } from './health.controller';
 import { SeedService } from './seed.service';
 import { resolveMongoUri } from './mongo';
@@ -22,8 +25,11 @@ import { resolveMongoUri } from './mongo';
     UsersModule,
     AuthModule,
     PartnersModule,
+    RatesModule,
     OrchestrationModule,
     BookingsModule,
+    TrackingModule,
+    AnalyticsModule,
   ],
   controllers: [HealthController],
   providers: [SeedService],

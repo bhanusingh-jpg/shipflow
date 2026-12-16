@@ -1,135 +1,100 @@
 # ShipFlow
 
-**End-to-end logistics booking portal** — create shipments, hand off to courier partners, generate labels, track status, and cancel — with a clear partner-adapter layer and step-based booking orchestration.
+**End-to-end logistics booking portal** inspired by real PTL / multi-carrier platforms (quote → serviceability → book → orchestrate → label → track → cancel).
 
-Built as a portfolio project mirroring real logistics backend patterns (multi-partner APIs + resilient multi-step booking).
+Public repo: https://github.com/bhanusingh-jpg/shipflow
 
 ---
 
-## What it demonstrates
+## Why this is CV-worthy
 
-| Area | Implementation |
-|------|----------------|
-| Combined portal | React admin UI + NestJS API for book → label → track → cancel |
-| Partner integrations | Common adapter interface; **3 mock couriers** (SwiftShip, MetroExpress, LocalHaul) |
-| Orchestration | Multi-step booking workflow with persisted step status (validate → partner create → label → tracking) |
-| Auth | JWT register / login |
-| Data | MongoDB (bookings, users, tracking events) |
-| Ops-friendly errors | Partner failures return clear messages — no silent drops |
-| Run anywhere | Docker Compose (API + Web + Mongo) |
+Mirrors production logistics backend concerns without using employer IP:
+
+| Capability | What ShipFlow shows |
+|------------|---------------------|
+| Combined portal | React admin + NestJS API for ops workflows |
+| Rate / quote engine | Zone-based ₹/kg, volumetric weight, fuel, COD fee, GST, ETA |
+| Pincode serviceability | Per-partner lane rules before booking |
+| Partner adapters | Common interface; SwiftShip / MetroExpress / LocalHaul |
+| Booking orchestration | Persisted steps: VALIDATE → CREATE → LABEL → TRACKING |
+| Tracking webhooks | Public carrier callback + simulate OFD/Delivered |
+| Analytics | Success rate, freight totals, partner mix |
+| Ops DX | Swagger UI, retry failed orchestration, clear partner errors |
+| Run anywhere | Docker Compose **or** in-memory Mongo |
 
 ---
 
 ## Architecture
 
 ```
-┌─────────────────┐     JWT      ┌──────────────────┐
-│  ShipFlow Web   │ ───────────► │  ShipFlow API    │
-│  (React / Vite) │              │  (NestJS)        │
-└─────────────────┘              └────────┬─────────┘
-                                          │
-                    ┌─────────────────────┼─────────────────────┐
-                    ▼                     ▼                     ▼
-              Orchestrator         Partner Factory         MongoDB
-           (step workflow)      SwiftShip / MetroExpress
-                                / LocalHaul (mock APIs)
+UI (React) ──JWT──► API (NestJS)
+                      ├─ /rates/quote | serviceability
+                      ├─ /bookings (+ retry)
+                      ├─ /partners (adapter factory)
+                      ├─ /tracking/webhook (public)
+                      ├─ /analytics/dashboard
+                      └─ Orchestrator (step workflow)
+                             └─ Partner adapters
 ```
-
-**Booking flow (orchestration steps)**
-
-1. `VALIDATE` — address, weight, service type  
-2. `CREATE_WITH_PARTNER` — map payload → partner API → AWB / tracking ID  
-3. `GENERATE_LABEL` — PDF-ready label payload  
-4. `REGISTER_TRACKING` — initial tracking event (`BOOKED`)  
-5. Done → status `CONFIRMED` (or `FAILED` with reason)
 
 ---
 
-## Quick start (Docker)
+## Quick start
+
+### Option A — memory Mongo (no Docker)
 
 ```bash
-cd shipflow
+cd backend && npm install && npm run start:memory
+cd frontend && npm install && npm run dev
+```
+
+### Option B — Docker
+
+```bash
 docker compose up --build
 ```
 
 | Service | URL |
 |---------|-----|
-| Web portal | http://localhost:5173 |
+| Web | http://localhost:5173 |
 | API | http://localhost:3000/api |
-| API health | http://localhost:3000/api/health |
-| MongoDB | localhost:27017 |
+| Swagger | http://localhost:3000/api/docs |
+| Health | http://localhost:3000/api/health |
 
-**Demo login** (seeded on first API start):
-
-- Email: `demo@shipflow.dev`
-- Password: `ShipFlow@123`
+**Demo login:** `demo@shipflow.dev` / `ShipFlow@123`
 
 ---
 
-## Local development (without Docker for app)
+## Demo script (interview)
+
+1. Login → Dashboard (empty or stats)  
+2. **New booking → Compare rates** (see serviceable vs not, grand totals)  
+3. Book cheapest or pick a partner → watch orchestration steps  
+4. Open booking → **Simulate tracking webhook** (PICKED_UP → DELIVERED)  
+5. Try MetroExpress + COD → fails with clear reason → **Retry** after fixing  
 
 ```bash
-# Terminal 1 — Mongo
-docker compose up mongo -d
-
-# Terminal 2 — API
-cd backend
-cp .env.example .env
-npm install
-npm run start:dev
-
-# Terminal 3 — Web
-cd frontend
-npm install
-npm run dev
-```
-
-### No Docker / no Mongo installed?
-
-```bash
-cd backend
-npm install
-npm run start:memory   # in-memory MongoDB
+cd backend && node ../scripts/e2e-smoke.mjs
 ```
 
 ---
 
-## API overview
+## API map
 
-| Method | Path | Description |
-|--------|------|-------------|
-| POST | `/api/auth/register` | Create account |
-| POST | `/api/auth/login` | Get JWT |
-| GET | `/api/partners` | List available couriers |
-| POST | `/api/bookings` | Create booking (runs orchestration) |
-| GET | `/api/bookings` | List my bookings |
-| GET | `/api/bookings/:id` | Booking detail + tracking |
-| POST | `/api/bookings/:id/cancel` | Cancel with partner |
-| GET | `/api/bookings/:id/label` | Shipping label JSON |
-
-All booking routes require `Authorization: Bearer <token>`.
-
----
-
-## Project layout
-
-```
-shipflow/
-├── backend/          # NestJS API
-├── frontend/         # React (Vite) portal
-├── docker-compose.yml
-├── docs/             # Design notes
-└── README.md
-```
+| Method | Path | Auth | Purpose |
+|--------|------|------|---------|
+| POST | `/api/auth/login` | — | JWT |
+| POST | `/api/rates/quote` | JWT | Multi-carrier quote |
+| POST | `/api/rates/serviceability` | JWT | Lane check |
+| POST | `/api/bookings` | JWT | Quote snapshot + orchestrate |
+| POST | `/api/bookings/:id/retry` | JWT | Re-run failed flow |
+| POST | `/api/tracking/webhook` | public | Partner status callback |
+| GET | `/api/analytics/dashboard` | JWT | Ops metrics |
 
 ---
 
 ## CV one-liner
 
-> **ShipFlow** — End-to-end logistics portal: multi-partner booking APIs, step-based orchestration, tracking UI; NestJS + MongoDB + React + Docker.
+> **ShipFlow** — Full-stack logistics portal: multi-carrier rate quotes & serviceability, partner-adapter booking orchestration, tracking webhooks, ops dashboard; NestJS · MongoDB · React · Docker · Swagger.
 
----
-
-## License
-
-MIT — personal portfolio project. Not affiliated with any employer.
+MIT — personal portfolio. Not affiliated with any employer.

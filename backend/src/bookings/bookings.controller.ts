@@ -1,8 +1,11 @@
 import { Body, Controller, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CreateBookingDto } from './booking.dto';
 import { BookingsService } from './bookings.service';
 
+@ApiTags('bookings')
+@ApiBearerAuth()
 @Controller('bookings')
 @UseGuards(JwtAuthGuard)
 export class BookingsController {
@@ -31,5 +34,10 @@ export class BookingsController {
   @Post(':id/cancel')
   cancel(@Req() req: any, @Param('id') id: string) {
     return this.bookings.cancel(req.user.userId, id);
+  }
+
+  @Post(':id/retry')
+  retry(@Req() req: any, @Param('id') id: string) {
+    return this.bookings.retry(req.user.userId, id);
   }
 }

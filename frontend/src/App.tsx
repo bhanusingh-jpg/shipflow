@@ -4,6 +4,7 @@ import Layout from './components/Layout';
 import BookingDetailPage from './pages/BookingDetailPage';
 import BookingsPage from './pages/BookingsPage';
 import CreateBookingPage from './pages/CreateBookingPage';
+import DashboardPage from './pages/DashboardPage';
 import LoginPage from './pages/LoginPage';
 
 function Private({ children }: { children: React.ReactNode }) {
@@ -24,7 +25,8 @@ export default function App() {
           </Private>
         }
       >
-        <Route index element={<BookingsPage />} />
+        <Route index element={<DashboardPage />} />
+        <Route path="bookings" element={<BookingsPage />} />
         <Route path="bookings/new" element={<CreateBookingPage />} />
         <Route path="bookings/:id" element={<BookingDetailPage />} />
       </Route>

@@ -50,7 +50,7 @@ export default function BookingsPage() {
             {rows.length === 0 && (
               <tr>
                 <td colSpan={6} className="muted">
-                  No bookings yet — create one to run orchestration.
+                  No bookings yet — compare rates, then create one to run orchestration.
                 </td>
               </tr>
             )}

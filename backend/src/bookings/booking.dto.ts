@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsIn,
   IsNumber,
   IsOptional,
@@ -20,8 +21,9 @@ class AddressDto {
 }
 
 export class CreateBookingDto {
+  @IsOptional()
   @IsIn(['SWIFTSHIP', 'METROEXPRESS', 'LOCALHAUL'])
-  partnerCode: PartnerCode;
+  partnerCode?: PartnerCode;
 
   @ValidateNested()
   @Type(() => AddressDto)
@@ -35,9 +37,29 @@ export class CreateBookingDto {
   @Min(0.1)
   weightKg: number;
 
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  lengthCm?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  widthCm?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  heightCm?: number;
+
   @IsNumber()
   @Min(1)
   pieces: number;
+
+  /** If true (or partnerCode omitted) — pick cheapest serviceable quote */
+  @IsOptional()
+  @IsBoolean()
+  autoSelectCheapest?: boolean;
 
   @IsIn(['PREPAID', 'COD'])
   paymentMode: 'PREPAID' | 'COD';

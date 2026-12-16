@@ -140,3 +140,14 @@ th { color: var(--muted); font-weight: 600; }
 }
 .auth-card { width: min(420px, 100%); }
 .auth-card h1 { margin: 0 0 4px; color: var(--navy); }
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+.stat-label { color: var(--muted); font-size: 0.85rem; }
+.stat-value { font-size: 1.6rem; font-weight: 700; color: var(--navy); margin-top: 4px; }
+.dims { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.check { flex-direction: row !important; align-items: center; gap: 8px !important; }
+.row-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
