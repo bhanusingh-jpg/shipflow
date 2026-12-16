@@ -1,0 +1,33 @@
+services:
+  mongo:
+    image: mongo:7
+    ports:
+      - '27017:27017'
+    volumes:
+      - shipflow_mongo:/data/db
+
+  api:
+    build: ./backend
+    ports:
+      - '3000:3000'
+    environment:
+      PORT: 3000
+      MONGODB_URI: mongodb://mongo:27017/shipflow
+      JWT_SECRET: shipflow-compose-secret
+      JWT_EXPIRES_IN: 7d
+      SEED_DEMO_USER: 'true'
+    depends_on:
+      - mongo
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:3000/api
+    ports:
+      - '5173:80'
+    depends_on:
+      - api
+
+volumes:
+  shipflow_mongo:
